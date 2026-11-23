@@ -56,7 +56,7 @@ export async function deleteLocation(id: string, actorId: string): Promise<{ nam
 export async function setLocationGroups(tx: Tx, locationId: string, groupIds: string[]): Promise<void> {
   const ids = [...new Set(groupIds)];
   if (ids.length > 0 && (await tx.location_groups.count({ where: { id: { in: ids } } })) !== ids.length) {
-    throw Errors.badRequest("Unknown client");
+    throw Errors.badRequest("Unknown brand");
   }
   await tx.location_group_members.deleteMany({ where: { location_id: locationId } });
   if (ids.length > 0) {

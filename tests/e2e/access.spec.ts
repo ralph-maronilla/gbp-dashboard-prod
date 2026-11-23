@@ -118,7 +118,7 @@ test.describe("an admin grants and removes access", () => {
     await page.goto("/admin/users");
     await rowFor().getByRole("button", { name: "Assign access" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Clients").click();
+    await dialog.getByLabel("Brands").click();
     await page.getByRole("option", { name: "Client X" }).click();
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toHaveCount(0);

@@ -102,7 +102,7 @@ export function EditLocationDialog({ location, onClose }: { location: ExtractLoc
         value={clientIds.flatMap((id) => byId.get(id) ?? [])}
         onChange={(_e, v) => setClientIds(v.map((g) => g.id))}
         loading={groups.isPending}
-        renderInput={(p) => <TextField {...p} label="Clients" helperText="Users assigned to a client see this location." />}
+        renderInput={(p) => <TextField {...p} label="Brands" helperText="Users assigned to a brand see this location." />}
       />
       <FormControlLabel
         control={<Switch checked={active} onChange={(e) => setActive(e.target.checked)} />}

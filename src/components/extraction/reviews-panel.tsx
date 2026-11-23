@@ -64,7 +64,7 @@ const CSV_OF_FIELD: Record<string, ReviewCsvColumn> = {
   reply_date: "reply_date",
 };
 
-/** Table columns hidden in this browser; Client, Region and Reply date start hidden. */
+/** Table columns hidden in this browser; Brand, Region and Reply date start hidden. */
 const HIDDEN_KEY = "reviews-table-hidden";
 const DEFAULT_HIDDEN = "client,region,reply_date";
 const SEARCH_LABEL = { all: "Search comment, reply or name", comment: "Search comments", reply: "Search replies", name: "Search reviewer names" } as const;
@@ -150,7 +150,7 @@ export function ReviewsPanel({ filter, onFilterChange }: Props) {
       },
       { field: "location", headerName: "Location", flex: 1, minWidth: 180 },
       { field: "location_type", headerName: "Type", width: 150, valueFormatter: (v: string | null) => v ?? "" },
-      { field: "client", headerName: "Client", width: 160, sortable: false },
+      { field: "client", headerName: "Brand", width: 160, sortable: false },
       { field: "region", headerName: "Region", width: 160, sortable: false, valueFormatter: (v: string | null) => v ?? "" },
       {
         field: "rating",
@@ -268,7 +268,7 @@ export function ReviewsPanel({ filter, onFilterChange }: Props) {
 
       <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} useFlexGap sx={{ mb: 2, flexWrap: "wrap" }} data-tour="reviews-filters">
         <TextField size="small" label={SEARCH_LABEL[filter.searchIn]} value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 220 }} />
-        <SelectField label="Client" value={filter.groupId} width={170} options={groupOptions(groups.data, "All clients")} onChange={(groupId) => set({ groupId })} />
+        <SelectField label="Brand" value={filter.groupId} width={170} options={groupOptions(groups.data, "All brands")} onChange={(groupId) => set({ groupId })} />
         <SelectField label="Type" value={filter.locationType} width={170} options={typeOptions} onChange={(locationType) => set({ locationType })} />
         <Autocomplete
           size="small"

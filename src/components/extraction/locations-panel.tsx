@@ -163,7 +163,7 @@ export function LocationsPanel({ role, canExtract, onShowReviews }: Props) {
       },
       {
         field: "clients",
-        headerName: "Client",
+        headerName: "Brand",
         flex: 0.8,
         minWidth: 140,
         sortable: false,
@@ -258,10 +258,10 @@ export function LocationsPanel({ role, canExtract, onShowReviews }: Props) {
         )}
       </Stack>
 
-      {/* Search and Client on the left; on the right Add locations and Refresh Google totals (anyone who may extract) and Auto-fill regions (admins). */}
+      {/* Search and Brand on the left; on the right Add locations and Refresh Google totals (anyone who may extract) and Auto-fill regions (admins). */}
       <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} useFlexGap sx={{ mb: 2, flexWrap: "wrap", alignItems: { md: "center" } }}>
         <TextField size="small" label="Search" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: { md: "1 1 96px" }, minWidth: { md: 96 }, maxWidth: { md: 200 } }} />
-        <SelectField label="Client" value={clientId} width={140} options={groupOptions(groups.data, "All clients")} onChange={setClientId} />
+        <SelectField label="Brand" value={clientId} width={140} options={groupOptions(groups.data, "All brands")} onChange={setClientId} />
         <Box sx={{ flexGrow: 1, display: { xs: "none", md: "block" } }} />
         {canExtract && (
           <Button variant="outlined" onClick={() => setAdding(true)} sx={TOOL}>

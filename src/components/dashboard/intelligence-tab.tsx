@@ -19,16 +19,41 @@ import StarBorderIcon from "@mui/icons-material/StarBorder";
 import type { ReactNode } from "react";
 import { HELP, themeTileHelp } from "@/lib/insights/help";
 import type { ThemeKey } from "@/lib/insights/themes";
-import { issueLevel, type Signal } from "@/lib/insights/signals";
+import { issueLevel, NO_MENTIONS, THEME_NEGATIVE, type Signal } from "@/lib/insights/signals";
 import type { ActionLocation, GroupBy, InsightsQuery, RecommendedAction, ThemeInsights, ThemeStat, WithCompare } from "@/lib/schemas/insights";
 import { changeBetween, enoughReviews } from "@/lib/insights/compare";
 import { useCompareLabel, VsChange } from "./change-text";
 import { DataTable } from "@/components/ui/data-table";
 import { LabelWithTip } from "./info-tip";
 import { GroupToggle } from "./reputation-tab";
-import { SectionCard } from "./section-card";
+import { BulletList, SectionCard } from "./section-card";
 import { SignalPill, toneBg, toneColor } from "./signal";
 import { ThemeExportButton } from "./theme-export-button";
+import { ThemeTrendCard, type TrendChoices } from "./theme-trend-card";
+
+/** Heatmap legend: each level with its threshold, in its colour. */
+const LEGEND: { signal: Signal; rule: string }[] = [
+  { signal: issueLevel(0), rule: `< ${THEME_NEGATIVE.WATCH}% negative` },
+  { signal: issueLevel(THEME_NEGATIVE.WATCH), rule: `${THEME_NEGATIVE.WATCH}% – < ${THEME_NEGATIVE.PRIORITY}% negative` },
+  { signal: issueLevel(THEME_NEGATIVE.PRIORITY), rule: `≥ ${THEME_NEGATIVE.PRIORITY}% negative` },
+  { signal: NO_MENTIONS, rule: "no theme mentions" },
+];
+
+function HeatmapLegend() {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }, gap: 1.5, mt: 2 }}>
+      {LEGEND.map(({ signal, rule }) => (
+        <Box key={signal.label} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+          <Box aria-hidden sx={{ mt: 0.6, width: 10, height: 10, flexShrink: 0, borderRadius: "50%", bgcolor: (t) => (signal.tone === "neutral" ? t.palette.text.disabled : t.palette[signal.tone].main) }} />
+          <Box>
+            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>{signal.label}</Typography>
+            <Typography variant="caption" color="text.secondary">({rule})</Typography>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 const ICONS: Record<ThemeKey, ReactNode> = {
   waiting: <AccessTimeIcon fontSize="large" />,
@@ -53,10 +78,7 @@ function TileChange({ theme, was }: { theme: ThemeStat; was: ThemeStat | undefin
   );
 }
 
-/** The guide's tile wording: Watch on a theme tile reads "Watch Area". */
-const tileSignal = (s: Signal): Signal => (s.label === "Watch" ? { ...s, label: "Watch Area" } : s);
-
-/** A location named under an action, tinted by how negative it is (High from 25%, Moderate from 10%) and linking to its page. */
+/** A location named under an action, tinted by how negative it is (High Negative from 25%, Moderate Negative from 10%) and linking to its page. */
 function AffectedChip({ a }: { a: ActionLocation }) {
   const level = issueLevel(a.negative_pct);
   return (
@@ -115,6 +137,8 @@ export function IntelligenceTab({
   onGroupBy,
   onTheme,
   exportParams,
+  trend,
+  onTrend,
 }: {
   data: WithCompare<ThemeInsights>;
   groupBy: GroupBy;
@@ -123,6 +147,9 @@ export function IntelligenceTab({
   onTheme: (key: ThemeKey) => void;
   /** Dashboard filters for the Excel export. */
   exportParams: Partial<InsightsQuery>;
+  /** Review Theme Trends choices (kept in the page URL). */
+  trend: TrendChoices;
+  onTrend: (next: Partial<TrendChoices>) => void;
 }) {
   const compareLabel = useCompareLabel();
   const was = data.compare ? new Map(data.compare.data.themes.map((t) => [t.key, t])) : null;
@@ -131,7 +158,7 @@ export function IntelligenceTab({
     <Grid container spacing={2}>
       <Grid size={12}>
         <SectionCard
-          title="Review Theme Signals"
+          title="Issue Themes"
           info={HELP.themeSignals}
           subtitle="Click a theme to read its reviews, by location."
           action={<ThemeExportButton params={exportParams} />}
@@ -153,7 +180,7 @@ export function IntelligenceTab({
                 <Typography variant="subtitle2" sx={{ minHeight: 40, display: "flex", alignItems: "center", justifyContent: "center", "& button": { position: "relative", zIndex: 1 } }}>
                   <LabelWithTip label={t.label} text={themeTileHelp(t.key, t.kind)} />
                 </Typography>
-                <SignalPill signal={tileSignal(t.signal)} fullWidth />
+                <SignalPill signal={t.signal} fullWidth />
                 <Typography variant="caption" color="primary">
                   {t.mentions.toLocaleString()} review{t.mentions === 1 ? "" : "s"} ›
                 </Typography>
@@ -164,9 +191,13 @@ export function IntelligenceTab({
         </SectionCard>
       </Grid>
 
+      <Grid size={12}>
+        <ThemeTrendCard filters={exportParams} {...trend} onChange={onTrend} />
+      </Grid>
+
       <Grid size={{ xs: 12, md: 8 }} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <SectionCard
-          title="Location & Issue Heatmap"
+          title="Negative Feedback by Location & Issue"
           info={HELP.heatmap}
           action={<GroupToggle value={groupBy} onChange={onGroupBy} />}
         >
@@ -181,7 +212,7 @@ export function IntelligenceTab({
               rowKey={(row) => row.group}
               columns={[
                 { key: "group", label: "", cellSx: { fontWeight: 600, whiteSpace: "nowrap" }, cell: (row) => row.group },
-                ...data.themes.map((t) => ({
+                ...data.themes.filter((t) => t.kind === "issue").map((t) => ({
                   key: t.key,
                   label: t.label,
                   align: "center" as const,
@@ -198,9 +229,9 @@ export function IntelligenceTab({
               ]}
             />
           )}
+          <HeatmapLegend />
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
-            Cells show how negative each theme&apos;s mentions are in that group (High 25%+, Moderate 10–24%, Low under 10%); Positive Commendations
-            shows Strength / Stable / Watch by its positive share. Hover a cell for the number of mentions{compareLabel ? " and the Compare-to figures" : ""}.
+            Hover a cell for the number of mentions{compareLabel ? " and the Compare-to figures" : ""}.
           </Typography>
         </SectionCard>
         <SectionCard title="Recommended Actions" info={HELP.actions}>
@@ -209,8 +240,8 @@ export function IntelligenceTab({
       </Grid>
 
       <Grid size={{ xs: 12, md: 4 }}>
-        <SectionCard title="Management Insight" info={HELP.managementInsight}>
-          <Typography variant="body2">{data.insight}</Typography>
+        <SectionCard title="Management Insight" subtitle="Written automatically from the theme results." info={HELP.managementInsight}>
+          <BulletList items={data.insight} />
         </SectionCard>
       </Grid>
     </Grid>

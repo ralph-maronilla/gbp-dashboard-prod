@@ -165,7 +165,7 @@ export function SentimentTab({ data }: { data: WithCompare<ThemeInsights> }) {
           <DataTable columns={themeColumns(was)} rows={data.themes} rowKey={(t) => t.key} />
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
             Theme detection is keyword-based (English and Tagalog). Sentiment comes from the review&apos;s stars: 4–5 positive, 3 mixed, 1–2 negative.
-            Signal: Strength under 10% negative, Watch 10–24%, Priority 25% and above.
+            Signal: Low Concern under 10% negative, Needs Monitoring 10–24%, Needs Attention 25% and above.
           </Typography>
         </SectionCard>
       </Grid>

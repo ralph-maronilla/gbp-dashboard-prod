@@ -37,7 +37,7 @@ export function DeleteLocationDialog({ location, onClose, onDeleted }: { locatio
       <DialogContentText>
         This permanently deletes the location
         {needsTyping ? `, its ${location.review_count.toLocaleString()} stored review${location.review_count === 1 ? "" : "s"}` : ""}, its extraction
-        history and its client and user assignments. It can&apos;t be undone, and adding the location again costs credits to extract its reviews again.
+        history and its brand and user assignments. It can&apos;t be undone, and adding the location again costs credits to extract its reviews again.
       </DialogContentText>
       {needsTyping && <TextField size="small" label={`Type "${location.name}" to confirm`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}
     </AppDialog>

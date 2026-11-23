@@ -4,6 +4,7 @@ import { uuidSchema } from "./common";
 import type { Signal } from "@/lib/insights/signals";
 import type { Sentiment } from "@/lib/insights/sentiment";
 import { THEME_KEYS, type ThemeKey } from "@/lib/insights/themes";
+import { TREND_BYS, type TrendBy } from "@/lib/insights/trend";
 
 /** The last full calendar month (e.g. all of September on 29 October). */
 export const LAST_MONTH = -1;
@@ -279,6 +280,25 @@ export interface CompareInsights {
   locations: CompareLocation[];
 }
 
+/** Review Theme Trends: the Dashboard filters plus the grouping (`auto` picks one from the period's length). */
+export const themeTrendQuerySchema = insightsQuerySchema.omit({ granularity: true }).extend({ by: z.enum(["auto", ...TREND_BYS]).default("auto") });
+export type ThemeTrendQuery = z.output<typeof themeTrendQuerySchema>;
+
+/** Positive / mixed / negative mentions of every theme per time bucket (same positions as `buckets`). */
+export interface ThemeTrend {
+  by: TrendBy;
+  /** Groupings offered for this period (lib/insights/trend.ts allowedTrendBys). */
+  allowed: TrendBy[];
+  buckets: string[];
+  themes: { key: ThemeKey; label: string; kind: "issue" | "commendation"; positive: number[]; mixed: number[]; negative: number[] }[];
+  /** Calendar years (Manila) with written reviews for the other filters, ignoring the period; newest first (Year dropdown). */
+  years: number[];
+  /** The days counted (All time: from the oldest written review); the first and last buckets may cover only part of themselves. */
+  range: DayRange;
+  /** Today in Manila, so the readout can tell an unfinished period. */
+  today: string;
+}
+
 export interface ThemeInsights {
   reviews_with_text: number;
   /** Share (%) of theme mentions whose feeling was read from the words; the rest follow the stars. */
@@ -287,6 +307,7 @@ export interface ThemeInsights {
   positive_drivers: { key: ThemeKey; label: string; quotes: ThemeQuote[] }[];
   negative_drivers: { key: ThemeKey; label: string; quotes: ThemeQuote[] }[];
   heatmap: HeatmapRow[];
-  insight: string;
+  /** Management Insight bullets (lib/insights/narrative.ts managementInsight). */
+  insight: string[];
   actions: RecommendedAction[];
 }

@@ -283,8 +283,8 @@ function AssignDialog({ user, onClose }: { user: AdminUser; onClose: () => void 
         getOptionLabel={(g) => g.name}
         value={groups.filter((g) => groupIds.includes(g.id))}
         onChange={(_e, v) => setGroupIds(v.map((g) => g.id))}
-        renderInput={(p) => <TextField {...p} label="Clients" />}
-        noOptionsText="No clients yet"
+        renderInput={(p) => <TextField {...p} label="Brands" />}
+        noOptionsText="No brands yet"
       />
       <Autocomplete
         multiple

@@ -61,7 +61,7 @@ function ExportDialog({ locationId, locationName, onClose }: ExportButtonProps &
       <Stack direction="row" spacing={2}>
         <DateRange from={from} to={to} fullWidth onChange={(p) => { if (p.from !== undefined) setFrom(p.from); if (p.to !== undefined) setTo(p.to); }} />
       </Stack>
-      {!locationId && <SelectField label="Client / group" value={groupId} onChange={setGroupId} options={groupOptions(groups.data, "All locations", true)} />}
+      {!locationId && <SelectField label="Brand" value={groupId} onChange={setGroupId} options={groupOptions(groups.data, "All locations", true)} />}
       <SelectField
         label="Rating"
         value={rating}

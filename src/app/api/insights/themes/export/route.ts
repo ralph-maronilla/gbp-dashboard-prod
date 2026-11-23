@@ -21,7 +21,7 @@ async function about(tx: Tx, query: ThemeExportQuery, timeZone: string): Promise
   ]);
   const label = (v: string | undefined, name: (v: string) => string | null = (x) => x) => (v === UNASSIGNED ? "Unassigned" : v ? (name(v) ?? v) : null);
   const filters = [
-    group && `Client: ${group.name}`,
+    group && `Brand: ${group.name}`,
     query.island && `Island group: ${query.island}`,
     label(query.region, regionName) && `Region: ${label(query.region, regionName)}`,
     label(query.location_type) && `Type: ${label(query.location_type)}`,

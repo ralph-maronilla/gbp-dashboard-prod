@@ -1,7 +1,7 @@
 /**
  * Signal rules for the Dashboard, calibrated to the Healthway sample dashboard (David & Golyat):
- * 4.9 / 4.7 Strong, 4.2 Stable, 3.6 / 3.0 Watch, 2.8 / 1.6 Priority; theme negatives 6-9% Strength, 13-19% Watch,
- * 35-50% Priority. Kept in one place so every tab uses the same thresholds (the Dashboard's help tooltips in
+ * 4.9 / 4.7 Strong, 4.2 Stable, 3.6 / 3.0 Watch, 2.8 / 1.6 Priority; theme negatives under 10% Low Concern, 10-24% Needs Monitoring,
+ * 25%+ Needs Attention. Kept in one place so every tab uses the same thresholds (the Dashboard's help tooltips in
  * lib/insights/help.ts read the same constants).
  */
 
@@ -55,6 +55,8 @@ export const CHANGE = {
 
 const s = (label: string, tone: Tone): Signal => ({ label, tone });
 export const NO_DATA = s("No data", "neutral");
+/** Heatmap cell (or Excel level) of a theme nobody mentioned in that group. */
+export const NO_MENTIONS = s("No Mentions", "neutral");
 
 /** Average star rating of a location or group. */
 export function ratingSignal(avg: number | null): Signal {
@@ -68,25 +70,25 @@ export function ratingSignal(avg: number | null): Signal {
 /** Issue theme by the share (0-100) of its mentions that are negative. */
 export function themeSignal(negativePct: number | null): Signal {
   if (negativePct === null) return NO_DATA;
-  if (negativePct < THEME_NEGATIVE.WATCH) return s("Strength", "success");
-  if (negativePct < THEME_NEGATIVE.PRIORITY) return s("Watch", "warning");
-  return s("Priority", "error");
+  if (negativePct < THEME_NEGATIVE.WATCH) return s("Low Concern", "success");
+  if (negativePct < THEME_NEGATIVE.PRIORITY) return s("Needs Monitoring", "warning");
+  return s("Needs Attention", "error");
 }
 
 /** Positive Commendations by the share (0-100) of its mentions that are positive. */
 export function commendationSignal(positivePct: number | null): Signal {
   if (positivePct === null) return NO_DATA;
-  if (positivePct >= COMMENDATION.STRENGTH) return s("Strength", "success");
-  if (positivePct >= COMMENDATION.STABLE) return s("Stable", "info");
-  return s("Watch", "warning");
+  if (positivePct >= COMMENDATION.STRENGTH) return s("Strong Positive", "success");
+  if (positivePct >= COMMENDATION.STABLE) return s("Mostly Positive", "info");
+  return s("Limited Positive", "warning");
 }
 
 /** Heatmap cell for an issue theme: how negative its mentions are in that group. */
 export function issueLevel(negativePct: number | null): Signal {
-  if (negativePct === null) return s("-", "neutral");
-  if (negativePct >= THEME_NEGATIVE.PRIORITY) return s("High", "error");
-  if (negativePct >= THEME_NEGATIVE.WATCH) return s("Moderate", "warning");
-  return s("Low", "success");
+  if (negativePct === null) return NO_MENTIONS;
+  if (negativePct >= THEME_NEGATIVE.PRIORITY) return s("High Negative", "error");
+  if (negativePct >= THEME_NEGATIVE.WATCH) return s("Moderate Negative", "warning");
+  return s("Low Negative", "success");
 }
 
 /** Reviews per location per month. */

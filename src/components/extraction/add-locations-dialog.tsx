@@ -61,11 +61,11 @@ export function AddLocationsDialog({ isAdmin, onClose }: { isAdmin: boolean; onC
           <TextField
             {...p}
             size="small"
-            label={isAdmin ? "Client (pick one or type a new name)" : "Client (optional)"}
+            label={isAdmin ? "Brand (pick one or type a new name)" : "Brand (optional)"}
             helperText={
               isAdmin
-                ? "Users assigned to this client will see these locations."
-                : "Pick a client that is assigned to you, and everyone assigned to it will see these locations. Leave it empty to add them to your own list."
+                ? "Users assigned to this brand will see these locations."
+                : "Pick a brand that is assigned to you, and everyone assigned to it will see these locations. Leave it empty to add them to your own list."
             }
           />
         )}

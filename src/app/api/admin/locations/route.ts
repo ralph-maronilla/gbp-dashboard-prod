@@ -42,7 +42,7 @@ export const POST = withAuth(
     const isAdmin = ctx.profile.role === "admin";
     const prisma = getPrisma(); // locations inserts have no RLS policy (service role only); the route checks who may add
     if (body.group_id && !(await prisma.location_groups.findUnique({ where: { id: body.group_id }, select: { id: true } }))) {
-      throw Errors.badRequest("Unknown client");
+      throw Errors.badRequest("Unknown brand");
     }
     let groupId = body.group_id ?? null;
     if (!isAdmin && (groupId || body.client_name)) {
@@ -52,7 +52,7 @@ export const POST = withAuth(
       });
       const wantedName = body.client_name?.toLowerCase();
       const match = mine.map((m) => m.group).find((g) => g && (groupId ? g.id === groupId : g.name.toLowerCase() === wantedName));
-      if (!match) throw Errors.badRequest("Choose a client that is assigned to you, or leave the client empty.");
+      if (!match) throw Errors.badRequest("Choose a brand that is assigned to you, or leave the brand empty.");
       groupId = match.id;
     }
 

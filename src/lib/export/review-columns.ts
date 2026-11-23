@@ -16,7 +16,7 @@ export const REVIEW_CSV_COLUMNS = [
   { id: "comment", header: "COMMENTS", label: "Comment" },
   { id: "reviewer_link", header: "REVIEWER LINK", label: "Reviewer link" },
   { id: "type", header: "TYPE", label: "Type" },
-  { id: "client", header: "CLIENT", label: "Client" },
+  { id: "client", header: "BRAND", label: "Brand" },
   { id: "region", header: "REGION", label: "Region" },
   { id: "replied", header: "REPLIED", label: "Replied (Yes / No)" },
   { id: "reply", header: "REPLY", label: "Reply" },

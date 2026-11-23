@@ -157,18 +157,64 @@ export function changeHighlights(cmp: PeriodComparison): string[] {
   return out.length > 0 ? out.slice(0, MAX_CHANGES) : [`No significant change from ${previous}.`];
 }
 
-/** "Management insight" on the Review Intelligence tab. */
-export function managementInsight(themes: ThemeStat[]): string {
-  const issues = themes.filter((t) => t.kind === "issue" && t.mentions > 0);
-  if (issues.length === 0) return "Not enough review text in this period to identify themes.";
-  const priority = issues.filter((t) => t.signal.label === "Priority").map((t) => t.label);
-  const watch = issues.filter((t) => t.signal.label === "Watch").map((t) => t.label);
-  const strengths = issues.filter((t) => t.signal.label === "Strength").map((t) => t.label);
-  const parts: string[] = [];
-  if (priority.length > 0) parts.push(`${list(priority)} ${priority.length === 1 ? "draws" : "draw"} the most negative feedback and ${priority.length === 1 ? "needs" : "need"} focused intervention`);
-  if (watch.length > 0) parts.push(`${list(watch)} ${watch.length === 1 ? "is" : "are"} worth watching`);
-  if (strengths.length > 0) parts.push(`${list(strengths)} ${strengths.length === 1 ? "is a strength" : "are strengths"} to build on`);
-  return `Recurring themes across locations reveal operational patterns: ${parts.join("; ")}.`;
+/** Most Needs Attention themes named one by one in the Management Insight (the rest are listed briefly). */
+const MAX_ATTENTION = 2;
+
+/**
+ * "Management insight" on the Review Intelligence tab: a few bullets written from the theme tiles' figures (no AI).
+ * Needs Attention themes worst first with their share, mentions and worst location (`worst`, the first hotspot of the
+ * Recommended Actions); then Needs Monitoring, the most mentioned theme, Low Concern themes with enough mentions to
+ * trust (CHANGE.MIN_THEME_MENTIONS; Low Concern means few complaints, not praise), Positive Commendations and a
+ * thin-data note.
+ */
+export function managementInsight(themes: ThemeStat[], reviewsWithText: number, worst: Partial<Record<string, Hotspot>> = {}): string[] {
+  const issues = themes.filter((t) => t.kind === "issue");
+  const mentioned = issues.filter((t) => t.mentions > 0);
+  if (reviewsWithText === 0 || mentioned.length === 0) return ["Not enough review text in this period to identify themes."];
+  const MIN = CHANGE.MIN_THEME_MENTIONS;
+  const neg = (t: ThemeStat) => t.negative_pct ?? 0;
+  const of = (t: ThemeStat) => `${pts(neg(t))} of ${plural(t.mentions, "mention")}`;
+  // Worst first, but themes with too few mentions to trust after the others.
+  const worstFirst = (a: ThemeStat, b: ThemeStat) => Number(a.mentions < MIN) - Number(b.mentions < MIN) || neg(b) - neg(a) || b.mentions - a.mentions;
+  const attention = mentioned.filter((t) => t.signal.tone === "error").sort(worstFirst);
+  const monitoring = mentioned.filter((t) => t.signal.tone === "warning").sort(worstFirst);
+  const low = mentioned.filter((t) => t.signal.tone === "success" && t.mentions >= MIN).sort((a, b) => neg(a) - neg(b));
+  const thin = mentioned.filter((t) => t.mentions < MIN);
+
+  const flagged = [
+    attention.length > 0 ? `${attention.length} ${attention.length === 1 ? "needs" : "need"} attention` : "",
+    monitoring.length > 0 ? `${monitoring.length} ${monitoring.length === 1 ? "needs" : "need"} monitoring` : "",
+  ].filter(Boolean);
+  const out = [
+    flagged.length > 0
+      ? `Of the ${issues.length} issue themes, ${list(flagged)} (based on ${plural(reviewsWithText, "review")} with text).`
+      : `No issue theme needs attention or monitoring (based on ${plural(reviewsWithText, "review")} with text).`,
+  ];
+
+  for (const t of attention.slice(0, MAX_ATTENTION)) {
+    const w = worst[t.key];
+    out.push(
+      `${t.label} needs attention: ${of(t)} are negative` +
+        (w ? `, worst at ${w.name} (${pts((100 * w.negative) / w.mentions)} of ${w.mentions})` : "") +
+        (t.mentions < MIN ? "; few mentions, so read with care" : "") +
+        ".",
+    );
+  }
+  if (attention.length > MAX_ATTENTION) out.push(`Also needs attention: ${list(attention.slice(MAX_ATTENTION).map((t) => `${t.label} (${of(t)})`))}.`);
+  if (monitoring.length > 0) out.push(`${list(monitoring.map((t) => `${t.label} (${of(t)})`))} ${monitoring.length === 1 ? "needs" : "need"} monitoring.`);
+
+  const top = [...mentioned].sort((a, b) => b.mentions - a.mentions)[0]!;
+  if (!attention.slice(0, MAX_ATTENTION).includes(top) && mentioned.length > 1)
+    out.push(`${top.label} is the most talked-about issue (${plural(top.mentions, "mention")}, ${pts(neg(top))} negative).`);
+
+  if (low.length > 0) out.push(`Few complaints about ${list(low.map((t) => t.label))} (under ${THEME_NEGATIVE.WATCH}% negative).`);
+
+  const praise = themes.find((t) => t.kind === "commendation" && t.mentions > 0);
+  if (praise) out.push(`${praise.label} is ${praise.signal.label}: ${pts(praise.positive_pct ?? 0)} of ${plural(praise.mentions, "mention")} are praise${praise.mentions < MIN ? " (few mentions, so read with care)" : ""}.`);
+
+  const thinQuiet = thin.filter((t) => t.signal.tone === "success");
+  if (thinQuiet.length > 0) out.push(`${list(thinQuiet.map((t) => `${t.label} (${t.mentions})`))} ${thinQuiet.length === 1 ? "has" : "have"} too few mentions to judge.`);
+  return out;
 }
 
 /** A location's mentions of one theme, and how many of them are negative. */

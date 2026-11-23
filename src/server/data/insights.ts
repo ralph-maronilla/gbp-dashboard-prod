@@ -7,6 +7,7 @@ import {
   attentionLevel,
   commendationSignal,
   issueLevel,
+  NO_MENTIONS,
   MIN_DRIVER_MENTIONS,
   MIN_MEASURED_REPLIES,
   MIN_MEASURED_SPAN_DAYS,
@@ -17,6 +18,8 @@ import {
   themeSignal,
 } from "@/lib/insights/signals";
 import { classifyCached } from "@/lib/insights/sentiment";
+import { todayIn } from "@/lib/insights/date-ranges";
+import { allowedTrendBys, pickTrendBy, trendKey, trendKeys } from "@/lib/insights/trend";
 import { themeByKey, THEMES, type ThemeDef } from "@/lib/insights/themes";
 import { groupThemeReviews } from "@/lib/insights/theme-reviews";
 import type {
@@ -33,6 +36,8 @@ import type {
   ThemeReviews,
   ThemeReviewsQuery,
   ThemeStat,
+  ThemeTrend,
+  ThemeTrendQuery,
 } from "@/lib/schemas/insights";
 import { AREA_ORDER, regionName, SEGMENT_ORDER } from "@/lib/ph-regions";
 import { groupColumn, insightScope, periodJoin, type InsightScope } from "./insight-scope";
@@ -344,6 +349,42 @@ async function comparePeriods(tx: Tx, sc: InsightScope, col: Prisma.Sql, query: 
   };
 }
 
+/**
+ * Review Theme Trends: every theme's positive / mixed / negative mentions per day, week, month or quarter (Manila
+ * time). Classified like getThemeInsights, so a theme's buckets add up to its tile's mentions for the same filters.
+ */
+export async function getThemeTrend(tx: Tx, visibleIds: string[] | null, query: ThemeTrendQuery, timeZone: string, now = new Date()): Promise<ThemeTrend> {
+  const sc = insightScope(visibleIds, { ...query, granularity: "auto" }, timeZone, now);
+  const text = Prisma.sql`${sc.review} and r.comment is not null and btrim(r.comment) <> ''`;
+  const today = todayIn(timeZone, now);
+  const [reviews, yearRows] = !sc.any
+    ? [[], []]
+    : await Promise.all([
+        tx.$queryRaw<{ id: string; rating: number; comment: string; day: string }[]>`
+          select r.id, r.rating::int as rating, r.comment, to_char(r.create_time at time zone ${timeZone}::text, 'YYYY-MM-DD') as day
+          ${JOIN} where ${text}`,
+        // Every year with written reviews for the other filters (not the period), for the Year dropdown.
+        tx.$queryRaw<{ year: number }[]>`
+          select distinct extract(year from r.create_time at time zone ${timeZone}::text)::int as year
+          ${JOIN} where ${sc.location} and r.comment is not null and btrim(r.comment) <> ''
+          order by 1 desc`,
+      ]);
+  // All time runs from the oldest review with text (or today when there is none).
+  const range = sc.period.range ?? { from: reviews.reduce((a, r) => (r.day < a ? r.day : a), today), to: today };
+  const days = Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000) + 1;
+  const by = pickTrendBy(query.by, days);
+  const buckets = trendKeys(range, by);
+  const index = new Map(buckets.map((b, i) => [b, i]));
+  const themes = THEMES.map((t) => ({ key: t.key, label: t.label, kind: t.kind, positive: buckets.map(() => 0), mixed: buckets.map(() => 0), negative: buckets.map(() => 0) }));
+  const byKey = new Map(themes.map((t) => [t.key, t]));
+  for (const r of reviews) {
+    const i = index.get(trendKey(r.day, by));
+    if (i === undefined) continue;
+    for (const [key, v] of classifyCached(r.id, r.comment, r.rating)) byKey.get(key)![v.sentiment][i]!++;
+  }
+  return { by, allowed: allowedTrendBys(days), buckets, themes, years: yearRows.map((y) => y.year), range, today };
+}
+
 /** Mentions per theme and how they feel, as m_/p_/x_/n_ counts (see themeStat); t_ = judged from the words. */
 type Tally = Record<string, number>;
 function tally(into: Tally, found: ReturnType<typeof classifyCached>) {
@@ -429,13 +470,13 @@ export async function getThemeInsights(tx: Tx, visibleIds: string[] | null, quer
         return {
           key: t.key,
           mentions: s.mentions,
-          level: s.mentions === 0 ? { label: "-", tone: "neutral" as const } : t.kind === "commendation" ? commendationSignal(s.positive_pct) : issueLevel(s.negative_pct),
+          level: s.mentions === 0 ? NO_MENTIONS : t.kind === "commendation" ? commendationSignal(s.positive_pct) : issueLevel(s.negative_pct),
         };
       }),
     }))
     .sort(groupOrder(query.group_by));
 
-  const flagged = themes.filter((t) => t.kind === "issue" && t.mentions > 0 && (t.signal.label === "Priority" || t.signal.label === "Watch"));
+  const flagged = themes.filter((t) => t.kind === "issue" && t.mentions > 0 && (t.signal.tone === "error" || t.signal.tone === "warning"));
   // Where each flagged theme is worst: its mentions and negative mentions per location.
   const places = new Map<string, Map<string, Hotspot>>();
   for (const { review: r, found } of classified) {
@@ -450,11 +491,14 @@ export async function getThemeInsights(tx: Tx, visibleIds: string[] | null, quer
       places.set(t.key, byLocation);
     }
   }
+  const hotspots = new Map(flagged.map((t) => [t.key, hotspotsOf([...(places.get(t.key)?.values() ?? [])], t.negative_pct ?? 0)]));
   const actions = recommendedActions(
     [...flagged]
       .sort((a, b) => (b.negative_pct ?? 0) - (a.negative_pct ?? 0))
-      .map((t) => ({ label: t.label, action: THEMES.find((x) => x.key === t.key)!.action, hotspots: hotspotsOf([...(places.get(t.key)?.values() ?? [])], t.negative_pct ?? 0) })),
+      .map((t) => ({ label: t.label, action: THEMES.find((x) => x.key === t.key)!.action, hotspots: hotspots.get(t.key)! })),
   );
+  // The Management Insight names each flagged theme's worst location, the first of its Recommended Actions hotspots.
+  const worst = Object.fromEntries([...hotspots].flatMap(([k, h]) => (h[0] ? [[k, h[0]]] : [])));
 
   return {
     reviews_with_text: reviews.length,
@@ -463,7 +507,7 @@ export async function getThemeInsights(tx: Tx, visibleIds: string[] | null, quer
     positive_drivers: pos,
     negative_drivers: neg,
     heatmap,
-    insight: managementInsight(themes),
+    insight: managementInsight(themes, reviews.length, worst),
     actions,
   };
 }

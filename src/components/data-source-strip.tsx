@@ -23,7 +23,7 @@ export function DataSourceStrip({ stats, groups, groupId, role }: Props) {
   const viewing: string[] = selected
     ? [selected.name]
     : role === "admin"
-      ? [groups.length > 0 ? `All clients (${groups.length})` : "All locations"]
+      ? [groups.length > 0 ? `All brands (${groups.length})` : "All locations"]
       : groups.length > 0
         ? groups.map((g) => g.name)
         : [`${stats.location_count} assigned location${stats.location_count === 1 ? "" : "s"}`];

@@ -50,7 +50,7 @@ export function SignalPill({ signal, fullWidth = false }: { signal: Signal; full
         fontWeight: 600,
         whiteSpace: "nowrap",
         color: (t) => toneColor(t, signal.tone),
-        bgcolor: (t) => toneBg(t, signal.tone),
+        bgcolor: (t) => (signal.tone === "neutral" ? t.palette.action.hover : toneBg(t, signal.tone)),
       }}
     >
       {signal.label}

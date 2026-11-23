@@ -27,6 +27,7 @@ import {
 } from "@/components/dashboard/reputation-tab";
 import { SentimentTab } from "@/components/dashboard/sentiment-tab";
 import { ThemeReviewsDrawer } from "@/components/dashboard/theme-reviews-drawer";
+import { TREND_BYS, type TrendBy } from "@/lib/insights/trend";
 import { NoAccess } from "@/components/no-access";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { RetryAlert } from "@/components/ui/retry-alert";
@@ -43,8 +44,10 @@ import {
   useGroups,
   useOverviewInsights,
   useReputationInsights,
+  queryKeys,
   useThemeInsights,
 } from "@/lib/client/hooks";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ISLAND_GROUPS,
   regionIsland,
@@ -54,6 +57,8 @@ import {
 import { THEME_KEYS, themeByKey, type ThemeKey } from "@/lib/insights/themes";
 import {
   COMPARE_MODE_KEYS,
+  DASHBOARD_TIME_ZONE,
+  todayIn,
   RANGE_PRESET_KEYS,
   isDay,
   lastOfMonth,
@@ -105,6 +110,11 @@ interface State {
   /** Review Intelligence: the theme whose reviews are open in the side panel ("" = closed) and their sentiment filter. */
   theme: "" | ThemeKey;
   theme_s: ThemeSentimentFilter;
+  /** Review Theme Trends: theme and time grouping. */
+  trend_theme: ThemeKey;
+  trend_by: "auto" | TrendBy;
+  /** Review Theme Trends: a calendar year instead of the Period ("" = follow the Period). */
+  trend_year: string;
 }
 const DEFAULTS: State = {
   tab: "overview",
@@ -126,6 +136,9 @@ const DEFAULTS: State = {
   vs_to: "",
   theme: "",
   theme_s: "all",
+  trend_theme: "waiting",
+  trend_by: "auto",
+  trend_year: "",
 };
 const GRANULARITIES: Granularity[] = ["auto", "month", "quarter", "year"];
 const SOURCES: OverviewSource[] = ["google", "extracted"];
@@ -150,6 +163,9 @@ const URL_KEYS: Record<keyof State, string> = {
   vs_to: "vs_to",
   theme: "theme",
   theme_s: "theme_s",
+  trend_theme: "trend",
+  trend_by: "trend_by",
+  trend_year: "trend_year",
 };
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** The comparison's state keys, only in the URL while Compare is ticked. */
@@ -214,6 +230,10 @@ function parseState(p: URLSearchParams): State {
     source: oneOf(SOURCES, p.get("source"), ""),
     theme: oneOf(THEME_KEYS, p.get("theme"), ""),
     theme_s: oneOf(THEME_SENTIMENTS, p.get("theme_s"), DEFAULTS.theme_s),
+    trend_theme: oneOf(THEME_KEYS, p.get("trend"), DEFAULTS.trend_theme),
+    trend_by: oneOf(["auto", ...TREND_BYS], p.get("trend_by"), DEFAULTS.trend_by),
+    // A four-digit year up to this one (a later year has no days yet).
+    trend_year: /^(19|20)\d{2}$/.test(p.get("trend_year") ?? "") && (p.get("trend_year") as string) <= todayIn(DASHBOARD_TIME_ZONE).slice(0, 4) ? (p.get("trend_year") as string) : "",
   };
 }
 
@@ -303,6 +323,7 @@ function DashboardView() {
     state.tab === "reputation",
   );
   const compare = useCompareInsights({ ...filters, ...vsParams }, state.tab === "overview" && comparing);
+  const queryClient = useQueryClient();
   const themes = useThemeInsights(
     { ...filters, ...vsParams, group_by: state.heat_by },
     state.tab === "sentiment" || state.tab === "intelligence",
@@ -400,6 +421,14 @@ function DashboardView() {
         onGroupBy={(g) => set({ heat_by: g })}
         // Issue themes open on their complaints, Positive Commendations on its praise.
         exportParams={filters}
+        trend={{ theme: state.trend_theme, by: state.trend_by, year: state.trend_year }}
+        onTrend={(t) =>
+          set({
+            ...(t.theme ? { trend_theme: t.theme } : {}),
+            ...(t.by ? { trend_by: t.by } : {}),
+            ...(t.year !== undefined ? { trend_year: t.year } : {}),
+          })
+        }
         onTheme={(key) => set({ theme: key, theme_s: themeByKey.get(key)?.kind === "commendation" ? "positive" : "negative" })}
       />
     ) : (
@@ -432,7 +461,7 @@ function DashboardView() {
     options: Option[],
     width: number,
   ][] = [
-    ["Client", "group_id", groupOptions(groups.data, "All clients"), 180],
+    ["Brand", "group_id", groupOptions(groups.data, "All brands"), 180],
     [
       "Region",
       "region",
@@ -508,6 +537,8 @@ function DashboardView() {
                   onClick={() => {
                     void active.refetch();
                     if (comparing) void compare.refetch();
+                    // Review Intelligence's trend chart has its own query.
+                    if (state.tab === "intelligence") void queryClient.invalidateQueries({ queryKey: queryKeys.insights("themes/trend", {}).slice(0, 3) });
                   }}
                 >
                   <RefreshIcon fontSize="small" />

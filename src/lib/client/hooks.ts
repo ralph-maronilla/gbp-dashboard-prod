@@ -21,7 +21,7 @@ import type { ForgotPasswordInput, LoginInput, ResetPasswordInput, SignupInput }
 import type { GroupSummary, ListLocationsQuery, LocationsPage, OverviewStats } from "@/lib/schemas/locations";
 import type { Granularity, LocationDetail, ReviewsPage } from "@/lib/schemas/location-detail";
 import type { DashboardData } from "@/lib/schemas/dashboard";
-import type { CompareInsights, CompareQuery, GroupByQuery, InsightsQuery, OverviewInsights, ReputationInsights, ThemeExportQuery, ThemeInsights, ThemeReviews, ThemeReviewsQuery, WithCompare } from "@/lib/schemas/insights";
+import type { CompareInsights, CompareQuery, GroupByQuery, InsightsQuery, OverviewInsights, ReputationInsights, ThemeExportQuery, ThemeInsights, ThemeReviews, ThemeReviewsQuery, ThemeTrend, ThemeTrendQuery, WithCompare } from "@/lib/schemas/insights";
 import type { UpdateLocationInput } from "@/lib/schemas/export";
 import type { GoogleRefreshSummary } from "@/lib/schemas/google-refresh";
 import type { AddLocationsInput, AddLocationsResult } from "@/lib/schemas/serper";
@@ -312,6 +312,17 @@ export const useOverviewInsights = (q: Partial<InsightsQuery>, enabled = true) =
 export const useReputationInsights = (q: Partial<GroupByQuery>, enabled = true) => useInsights<WithCompare<ReputationInsights>>("reputation", q, enabled);
 export const useCompareInsights = (q: Partial<CompareQuery>, enabled = true) => useInsights<CompareInsights>("compare", q, enabled);
 export const useThemeInsights = (q: Partial<GroupByQuery>, enabled = true) => useInsights<WithCompare<ThemeInsights>>("themes", q, enabled);
+
+/** Review Theme Trends (Review Intelligence): mentions of every theme per time bucket. */
+export function useThemeTrend(q: Partial<ThemeTrendQuery>, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.insights("themes/trend", q),
+    queryFn: () => apiFetch<ThemeTrend>("/api/insights/themes/trend", { query: q as Params }),
+    // Refreshes with the rest of the Dashboard (every 5 minutes and on returning to the tab).
+    ...LIVE_QUERY,
+    enabled,
+  });
+}
 
 /** Reviews that mention one theme, by location (Review Intelligence drawer). */
 export function useThemeReviews(q: Partial<ThemeReviewsQuery>, enabled = true) {

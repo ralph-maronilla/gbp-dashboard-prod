@@ -22,11 +22,11 @@ describe("ratingSignal", () => {
 
 describe("themeSignal and issueLevel", () => {
   it.each([
-    [null, "No data", "-"],
-    [9.9, "Strength", "Low"],
-    [10, "Watch", "Moderate"],
-    [24.9, "Watch", "Moderate"],
-    [25, "Priority", "High"],
+    [null, "No data", "No Mentions"],
+    [9.9, "Low Concern", "Low Negative"],
+    [10, "Needs Monitoring", "Moderate Negative"],
+    [24.9, "Needs Monitoring", "Moderate Negative"],
+    [25, "Needs Attention", "High Negative"],
   ])("%s%% negative -> %s / %s", (pct, theme, level) => {
     expect(label(themeSignal(pct))).toBe(theme);
     expect(label(issueLevel(pct))).toBe(level);
@@ -34,7 +34,7 @@ describe("themeSignal and issueLevel", () => {
 });
 
 describe("commendationSignal", () => {
-  it.each([[null, "No data"], [80, "Strength"], [79, "Stable"], [60, "Stable"], [59, "Watch"]])("%s%% -> %s", (pct, expected) => {
+  it.each([[null, "No data"], [80, "Strong Positive"], [79, "Mostly Positive"], [60, "Mostly Positive"], [59, "Limited Positive"]])("%s%% -> %s", (pct, expected) => {
     expect(label(commendationSignal(pct))).toBe(expected);
   });
 });
