@@ -78,7 +78,7 @@ function TileChange({ theme, was }: { theme: ThemeStat; was: ThemeStat | undefin
   );
 }
 
-/** A location named under an action, tinted by how negative it is (High Negative from 25%, Moderate Negative from 10%) and linking to its page. */
+/** A location named under an action, tinted by how negative it is (High from 25%, Moderate from 10%) and linking to its page. */
 function AffectedChip({ a }: { a: ActionLocation }) {
   const level = issueLevel(a.negative_pct);
   return (

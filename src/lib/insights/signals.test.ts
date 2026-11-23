@@ -23,10 +23,10 @@ describe("ratingSignal", () => {
 describe("themeSignal and issueLevel", () => {
   it.each([
     [null, "No data", "No Mentions"],
-    [9.9, "Low Concern", "Low Negative"],
-    [10, "Needs Monitoring", "Moderate Negative"],
-    [24.9, "Needs Monitoring", "Moderate Negative"],
-    [25, "Needs Attention", "High Negative"],
+    [9.9, "Low Concern", "Low"],
+    [10, "Needs Monitoring", "Moderate"],
+    [24.9, "Needs Monitoring", "Moderate"],
+    [25, "Needs Attention", "High"],
   ])("%s%% negative -> %s / %s", (pct, theme, level) => {
     expect(label(themeSignal(pct))).toBe(theme);
     expect(label(issueLevel(pct))).toBe(level);

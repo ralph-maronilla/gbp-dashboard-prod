@@ -86,9 +86,9 @@ export function commendationSignal(positivePct: number | null): Signal {
 /** Heatmap cell for an issue theme: how negative its mentions are in that group. */
 export function issueLevel(negativePct: number | null): Signal {
   if (negativePct === null) return NO_MENTIONS;
-  if (negativePct >= THEME_NEGATIVE.PRIORITY) return s("High Negative", "error");
-  if (negativePct >= THEME_NEGATIVE.WATCH) return s("Moderate Negative", "warning");
-  return s("Low Negative", "success");
+  if (negativePct >= THEME_NEGATIVE.PRIORITY) return s("High", "error");
+  if (negativePct >= THEME_NEGATIVE.WATCH) return s("Moderate", "warning");
+  return s("Low", "success");
 }
 
 /** Reviews per location per month. */
