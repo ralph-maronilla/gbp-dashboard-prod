@@ -163,12 +163,12 @@ export function IntelligenceTab({
           subtitle="Click a theme to read its reviews, by location."
           action={<ThemeExportButton params={exportParams} />}
         >
-          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)", lg: "repeat(8, 1fr)" } }}>
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))", xl: "repeat(8, minmax(0, 1fr))" } }}>
             {data.themes.map((t) => (
               <Paper
                 key={t.key}
                 variant="outlined"
-                sx={{ position: "relative", p: 1.5, textAlign: "center", display: "flex", flexDirection: "column", gap: 1, "&:hover": { borderColor: "primary.main" } }}
+                sx={{ position: "relative", p: 1.5, minWidth: 0, textAlign: "center", display: "flex", flexDirection: "column", gap: 1, "&:hover": { borderColor: "primary.main" } }}
               >
                 {/* Covers the whole tile; the ⓘ sits above it so it still opens its own tip. */}
                 <ButtonBase
@@ -180,7 +180,7 @@ export function IntelligenceTab({
                 <Typography variant="subtitle2" sx={{ minHeight: 40, display: "flex", alignItems: "center", justifyContent: "center", "& button": { position: "relative", zIndex: 1 } }}>
                   <LabelWithTip label={t.label} text={themeTileHelp(t.key, t.kind)} />
                 </Typography>
-                <SignalPill signal={t.signal} fullWidth />
+                <SignalPill signal={t.signal} fullWidth wrap />
                 <Typography variant="caption" color="primary">
                   {t.mentions.toLocaleString()} review{t.mentions === 1 ? "" : "s"} ›
                 </Typography>

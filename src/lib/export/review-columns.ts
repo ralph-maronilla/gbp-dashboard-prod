@@ -21,6 +21,8 @@ export const REVIEW_CSV_COLUMNS = [
   { id: "replied", header: "REPLIED", label: "Replied (Yes / No)" },
   { id: "reply", header: "REPLY", label: "Reply" },
   { id: "reply_date", header: "REPLY DATE (MM/DD/YYYY H:MM)", label: "Reply date" },
+  // Added last so the Google Sheet mirror keeps its earlier columns where they were.
+  { id: "review_link", header: "REVIEW LINK", label: "Review link" },
 ] as const;
 
 export type ReviewCsvColumn = (typeof REVIEW_CSV_COLUMNS)[number]["id"];

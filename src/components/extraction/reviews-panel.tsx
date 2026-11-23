@@ -59,6 +59,7 @@ const CSV_OF_FIELD: Record<string, ReviewCsvColumn> = {
   region: "region",
   rating: "rating",
   reviewer_url: "reviewer_link",
+  review_url: "review_link",
   comment: "comment",
   reply: "reply",
   reply_date: "reply_date",
@@ -166,6 +167,20 @@ export function ReviewsPanel({ filter, onFilterChange }: Props) {
         renderCell: ({ row }) =>
           row.reviewer_url ? (
             <Link href={row.reviewer_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`Google profile of ${row.first_name}`} title="Open reviewer's Google profile">
+              <OpenInNewOutlinedIcon fontSize="small" sx={{ verticalAlign: "middle" }} />
+            </Link>
+          ) : (
+            <Typography component="span" variant="body2" color="text.disabled">-</Typography>
+          ),
+      },
+      {
+        field: "review_url",
+        headerName: "Review",
+        width: 80,
+        sortable: false,
+        renderCell: ({ row }) =>
+          row.review_url ? (
+            <Link href={row.review_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`Review by ${row.first_name} on Google`} title="Open this review on Google Maps">
               <OpenInNewOutlinedIcon fontSize="small" sx={{ verticalAlign: "middle" }} />
             </Link>
           ) : (
@@ -366,6 +381,7 @@ export function ReviewsPanel({ filter, onFilterChange }: Props) {
               </Typography>
             </Box>
           )}
+          {open.review_url && <Link href={open.review_url} target="_blank" rel="noopener noreferrer" variant="body2">View this review on Google Maps</Link>}
           {open.reviewer_url && <Link href={open.reviewer_url} target="_blank" rel="noopener noreferrer" variant="body2">Google profile of the reviewer</Link>}
           <Typography variant="caption" color="text.secondary">Reference # {open.reference}</Typography>
         </AppDialog>

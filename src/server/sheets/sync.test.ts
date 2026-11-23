@@ -40,6 +40,7 @@ const review = (n: number, locationId: string, over: Partial<ReviewRow> = {}): R
   first_name: "Susan",
   middle_name: "N/A",
   reviewer_url: "https://maps.google.com/contrib/1",
+  review_url: "https://www.google.com/maps/reviews/data=!4m8",
   last_name: "Sumaribos",
   location: "Altaraza Town Center",
   location_id: locationId,
@@ -72,16 +73,17 @@ function fakeClient(existing: { id: number; title: string; index: number }[] = [
 }
 
 describe("sheetRow", () => {
-  it("holds the 18 export columns in order, as the CSV does", () => {
+  it("holds the 19 export columns in order, as the CSV does", () => {
     expect(sheetRow(review(1, "a"))).toEqual([
       1001, "11/12/2026 9:54", "SJDM", "Susan", "N/A", "Sumaribos", "N/A", "Altaraza Town Center", "N/A", 5, "Great staff",
       "https://maps.google.com/contrib/1", "Outpatient Center", "Healthway", "Region III", "Yes", "Thank you!", "11/12/2026 10:30",
+      "https://www.google.com/maps/reviews/data=!4m8",
     ]);
   });
 
   it("leaves empty cells for a rating without comment or reply", () => {
-    const row = sheetRow(review(2, "a", { comment: null, reply: null, reply_date: null, reviewer_url: null, location_type: null, region: null }));
-    expect(row.slice(10)).toEqual(["", "", "", "Healthway", "", "No", "", ""]);
+    const row = sheetRow(review(2, "a", { comment: null, reply: null, reply_date: null, reviewer_url: null, review_url: null, location_type: null, region: null }));
+    expect(row.slice(10)).toEqual(["", "", "", "Healthway", "", "No", "", "", ""]);
   });
 });
 
@@ -138,7 +140,7 @@ describe("writeMirror", () => {
     const sizes = calls.batchUpdate[0]!
       .map((r) => (r as { updateSheetProperties?: { properties: { gridProperties?: { rowCount: number; columnCount: number } } } }).updateSheetProperties?.properties.gridProperties)
       .filter((g) => g !== undefined);
-    expect(sizes.map((g) => [g.rowCount, g.columnCount])).toEqual([[4, 18], [3, 18], [2, 18], [2, 18]]);
+    expect(sizes.map((g) => [g.rowCount, g.columnCount])).toEqual([[4, 19], [3, 19], [2, 19], [2, 19]]);
   });
 
   it("remembers its tabs before asking Google to create them", async () => {

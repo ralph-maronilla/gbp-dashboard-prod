@@ -81,6 +81,8 @@ export interface ReviewRow {
   first_name: string;
   middle_name: string;
   reviewer_url: string | null;
+  /** The review itself on Google Maps (null when no link is known). */
+  review_url: string | null;
   last_name: string;
   location: string;
   location_id: string;

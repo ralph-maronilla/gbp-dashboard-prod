@@ -125,6 +125,8 @@ model reviews {
   reference_no  Int       @unique(map: "reviews_reference_no_key") @default(dbgenerated("nextval('reviews_reference_no_seq'::regclass)"))
   reviewer_name String?
   reviewer_url  String?
+  // The review's own Google Maps link from Serper (null for reviews saved before it was kept).
+  review_url    String?
   rating        Int       @db.SmallInt
   comment       String?
   create_time   DateTime  @db.Timestamptz(6)

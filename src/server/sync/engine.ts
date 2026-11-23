@@ -93,24 +93,27 @@ export async function upsertReviews(locationId: string, reviews: ProviderReview[
     // reference_no from the sequence by default; inserting only new rows keeps it from advancing on every re-read.
     const [row] = await getPrisma().$queryRaw<{ changed: bigint }[]>`
       with src as (
-        select r.id, r.reviewer, r.url, r.rating::smallint as rating, r.comment, r.ct, r.ut, r.rc, r.rt
+        select r.id, r.reviewer, r.url, r.link, r.rating::smallint as rating, r.comment, r.ct, r.ut, r.rc, r.rt
         from unnest(
           ${chunk.map((r) => r.reviewId)}::text[],
           ${chunk.map((r) => r.reviewerName)}::text[],
           ${chunk.map((r) => r.reviewerUrl)}::text[],
+          ${chunk.map((r) => r.reviewUrl)}::text[],
           ${chunk.map((r) => r.rating)}::int[],
           ${chunk.map((r) => r.comment)}::text[],
           ${chunk.map((r) => iso(r.createTime))}::timestamptz[],
           ${chunk.map((r) => iso(r.updateTime))}::timestamptz[],
           ${chunk.map((r) => r.replyComment)}::text[],
           ${chunk.map((r) => iso(r.replyTime))}::timestamptz[]
-        ) as r(id, reviewer, url, rating, comment, ct, ut, rc, rt)
+        ) as r(id, reviewer, url, link, rating, comment, ct, ut, rc, rt)
       ),
       upd as (
         update public.reviews as v set
           location_id = ${locationId}::uuid,
           reviewer_name = src.reviewer,
           reviewer_url = src.url,
+          -- Keep a stored link if a later read comes without one.
+          review_url = coalesce(src.link, v.review_url),
           rating = src.rating,
           comment = src.comment,
           create_time = src.ct,
@@ -131,16 +134,16 @@ export async function upsertReviews(locationId: string, reviews: ProviderReview[
           reply_seen_at = case when src.rc is null then null else coalesce(v.reply_seen_at, now()) end
         from src
         where v.gbp_review_id = src.id
-          and (v.location_id, v.reviewer_name, v.reviewer_url, v.rating, v.comment, v.create_time, v.update_time, v.reply_comment)
+          and (v.location_id, v.reviewer_name, v.reviewer_url, v.review_url, v.rating, v.comment, v.create_time, v.update_time, v.reply_comment)
             is distinct from
-              (${locationId}::uuid, src.reviewer, src.url, src.rating, src.comment, src.ct, src.ut, src.rc)
+              (${locationId}::uuid, src.reviewer, src.url, coalesce(src.link, v.review_url), src.rating, src.comment, src.ct, src.ut, src.rc)
         returning 1
       ),
       ins as (
         insert into public.reviews
-          (location_id, gbp_review_id, reviewer_name, reviewer_url, rating, comment, create_time, update_time, reply_comment, reply_time,
+          (location_id, gbp_review_id, reviewer_name, reviewer_url, review_url, rating, comment, create_time, update_time, reply_comment, reply_time,
            reply_seen_at, reply_time_source)
-        select ${locationId}::uuid, src.id, src.reviewer, src.url, src.rating, src.comment, src.ct, src.ut, src.rc, src.rt,
+        select ${locationId}::uuid, src.id, src.reviewer, src.url, src.link, src.rating, src.comment, src.ct, src.ut, src.rc, src.rt,
           case when src.rc is null then null else now() end,
           case when src.rc is null then null when ${MEASURED_REPLY} then 'observed' else 'relative' end
         from src

@@ -7,7 +7,7 @@ import { LabelWithTip } from "./info-tip";
 export function SectionCard({ title, subtitle, info, children, action }: { title: string; subtitle?: string; info?: string; children: ReactNode; action?: ReactNode }) {
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, height: "100%", minWidth: 0 }}>
-      <Typography variant="h6" sx={{ fontSize: "0.9375rem", mb: subtitle ? 0.25 : 2, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }} component="h2">
+      <Typography variant="h6" sx={{ fontSize: "0.9375rem", mb: subtitle ? 0.25 : 2, display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: 1, rowGap: 1 }} component="h2">
         {info ? <LabelWithTip label={title} text={info} /> : <span>{title}</span>}
         {action}
       </Typography>

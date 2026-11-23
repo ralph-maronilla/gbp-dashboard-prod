@@ -36,8 +36,8 @@ export function SignalDot({ signal }: { signal: Signal }) {
   );
 }
 
-/** Pill with a tinted background (theme signal tiles, heatmap cells). */
-export function SignalPill({ signal, fullWidth = false }: { signal: Signal; fullWidth?: boolean }) {
+/** Pill with a tinted background (theme signal tiles, heatmap cells). `wrap` lets a long label break onto two lines in a narrow tile. */
+export function SignalPill({ signal, fullWidth = false, wrap = false }: { signal: Signal; fullWidth?: boolean; wrap?: boolean }) {
   return (
     <Box
       sx={{
@@ -48,7 +48,7 @@ export function SignalPill({ signal, fullWidth = false }: { signal: Signal; full
         borderRadius: 0.75,
         fontSize: 12.5,
         fontWeight: 600,
-        whiteSpace: "nowrap",
+        whiteSpace: wrap ? "normal" : "nowrap",
         color: (t) => toneColor(t, signal.tone),
         bgcolor: (t) => (signal.tone === "neutral" ? t.palette.action.hover : toneBg(t, signal.tone)),
       }}

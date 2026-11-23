@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { buildReviewUrl } from "@/server/serper/review-link";
 import { formatDateTime, splitName, startOfDayInZone } from "@/lib/export/reviews-csv";
 import type { ReviewFilter, ReviewRow, ReviewSort } from "@/lib/schemas/extract";
 import { UNASSIGNED } from "@/lib/schemas/insights";
@@ -72,6 +73,8 @@ export const reviewSheetSelect = {
   create_time: true,
   reviewer_name: true,
   reviewer_url: true,
+  review_url: true,
+  gbp_review_id: true,
   rating: true,
   comment: true,
   reply_comment: true,
@@ -80,6 +83,7 @@ export const reviewSheetSelect = {
   location: {
     select: {
       name: true,
+      gbp_location_id: true,
       address: true,
       branch_prefix: true,
       location_type: true,
@@ -133,6 +137,7 @@ export function toReviewRow(r: SheetReview, timeZone: string): ReviewRow {
     first_name: first,
     middle_name: middle,
     reviewer_url: r.reviewer_url,
+    review_url: r.review_url ?? buildReviewUrl(r.gbp_review_id, r.location.gbp_location_id),
     last_name: last,
     location: r.location.address ?? r.location.name,
     location_id: r.location_id,

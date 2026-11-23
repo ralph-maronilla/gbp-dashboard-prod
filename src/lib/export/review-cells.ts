@@ -29,5 +29,6 @@ export function reviewCell(r: ReviewRow, column: ReviewCsvColumn): string | numb
     case "replied": return r.reply ? "Yes" : "No";
     case "reply": return r.reply ?? "";
     case "reply_date": return r.reply_date ?? "";
+    case "review_link": return r.review_url ?? "";
   }
 }

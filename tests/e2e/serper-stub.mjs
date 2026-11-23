@@ -10,7 +10,7 @@ const template = [
   { id: "stub-r3", rating: 4, isoDate: new Date(Date.now() - 9 * 86400_000).toISOString(), snippet: "Clean facilities.", user: { name: "Cora S. Lim" } },
 ];
 // Review ids are unique per place (the database keeps one row per Google review id).
-const reviewsFor = (cid) => template.map((r) => ({ ...r, id: `${r.id}-${cid}` }));
+const reviewsFor = (cid) => template.map((r) => ({ ...r, id: `${r.id}-${cid}`, link: `https://www.google.com/maps/reviews/data=!4m8!1s${r.id}-${cid}` }));
 
 http
   .createServer((req, res) => {

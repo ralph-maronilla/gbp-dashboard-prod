@@ -3,6 +3,8 @@ export interface ProviderReview {
   reviewId: string;
   reviewerName: string | null;
   reviewerUrl: string | null;
+  /** The review's own Google Maps link. */
+  reviewUrl: string | null;
   rating: number; // 1..5
   comment: string | null;
   createTime: Date;

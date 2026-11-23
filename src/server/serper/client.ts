@@ -5,6 +5,7 @@ import { env } from "@/server/env";
 import type { ProviderReview } from "@/server/sync/types";
 import { MIN_REQUEST_MS, SerperError, SerperTimeBudgetError } from "./errors";
 import type { PlaceKey } from "./maps-input";
+import { safeUrl } from "./review-link";
 
 const MAX_ATTEMPTS = 3;
 const TIMEOUT_MS = 20_000;
@@ -22,6 +23,7 @@ const reviewsSchema = z.object({
         date: z.string().optional(),
         snippet: z.string().optional(), // missing on rating-only reviews
         user: z.object({ name: z.string().optional(), link: z.string().optional() }).optional(),
+        link: z.string().optional(), // the review itself on Google Maps
         response: z.object({ snippet: z.string().optional(), date: z.string().optional() }).optional(),
       }),
     )
@@ -78,12 +80,6 @@ export function parseRelativeDate(text: string | undefined, now = Date.now()): D
 
 type RawReview = NonNullable<z.output<typeof reviewsSchema>["reviews"]>[number];
 
-/** The reviewer's profile link, only if it is a plain http(s) URL (it is rendered as a link and written to the CSV). */
-function profileUrl(link: string | undefined): string | null {
-  const v = link?.trim();
-  return v && /^https?:\/\/\S+$/i.test(v) ? v : null;
-}
-
 /** Maps a Serper review to the reviews table. Exact `isoDate` for the review; reply date is approximate. */
 export function toProviderReview(r: RawReview, locationKey: string, now = Date.now()): ProviderReview | null {
   const rating = Math.round(r.rating);
@@ -99,7 +95,8 @@ export function toProviderReview(r: RawReview, locationKey: string, now = Date.n
   return {
     reviewId: `serper:${id}`,
     reviewerName: name,
-    reviewerUrl: profileUrl(r.user?.link),
+    reviewerUrl: safeUrl(r.user?.link),
+    reviewUrl: safeUrl(r.link),
     rating,
     comment: r.snippet?.trim() || null,
     createTime: created,
